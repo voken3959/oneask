@@ -2,6 +2,8 @@
 
 Ask once. Get the best.
 
+**Live site:** https://oneask.vercel.app
+
 OneAsk adds a hidden prompt layer to your ask, sends it to the one AI model you pick, and shows you both your original ask and the extra instructions added on top. Optional built-in skills, like **Sound human**, are part of the layer.
 
 ## Run locally
