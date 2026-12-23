@@ -1,2 +1,28 @@
-# oneask
-OneAsk — ask once, pick one AI model, and see the prompt layer added on top.
+# OneAsk
+
+Ask once. Get the best.
+
+OneAsk adds a hidden prompt layer to your ask, sends it to the one AI model you pick, and shows you both your original ask and the extra instructions added on top. Optional built-in skills, like **Sound human**, are part of the layer.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3002.
+
+Live asks need an OpenRouter key. Either click **Connect AI** in the site and paste your own key (it stays in your browser), or add a server key to `.env`:
+
+```bash
+OPENROUTER_API_KEY=sk-or-...
+```
+
+Without a key, the sample run still works.
+
+## Deploy on Vercel
+
+Import this repo in Vercel. Vercel builds the Vite site to `dist` and runs the API as two functions in `api/` (`/api/config` and `/api/dispatch`).
+
+To let every visitor run live asks, add `OPENROUTER_API_KEY` in the Vercel project's environment variables. Without it, visitors connect their own key in the site.
