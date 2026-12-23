@@ -19,6 +19,7 @@ export interface ModelOption {
   label: string;
   maker: string;
   aiId: string;
+  provider: string;
 }
 
 export interface SkillInfo {
@@ -26,6 +27,22 @@ export interface SkillInfo {
   label: string;
   icon: string;
   description: string;
+}
+
+export interface OutputInfo {
+  id: string;
+  label: string;
+  icon: string;
+  description: string;
+}
+
+export interface ProviderInfo {
+  id: string;
+  name: string;
+  keyLabel: string;
+  keyHint: string;
+  keysUrl: string;
+  blurb: string;
 }
 
 export interface EffortInfo {
@@ -41,6 +58,7 @@ export interface AskConfig {
   skills: string[];
   model: string;
   aiId: string;
+  output: string;
 }
 
 // Safe summary of an ask for the UI. The added instructions never reach the browser.
@@ -50,9 +68,12 @@ export interface Packet {
   maker: string;
   model: string;
   modelLabel: string;
+  provider: string;
+  providerModel: string;
   original: string;
   effort: EffortId;
   skills: string[];
+  output: string;
 }
 
 export type ResultStatus = 'queued' | 'thinking' | 'answering' | 'done' | 'error';
@@ -89,5 +110,14 @@ export type StreamEvent =
 
 export interface KeyDialogState {
   open: boolean;
+  provider?: string;
   pending?: AskConfig;
+}
+
+export interface ConfigResponse {
+  serverKey: boolean;
+  providers: Record<string, boolean>;
+  modelCount: number;
+  skillCount: number;
+  outputCount: number;
 }

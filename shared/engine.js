@@ -4,9 +4,11 @@
 import {
   AI_FAMILIES,
   DEFAULT_EFFORT,
+  DEFAULT_OUTPUT,
   DEFAULT_SKILLS,
   EFFORTS,
   MODEL_OPTIONS,
+  OUTPUTS,
   SKILLS,
   describeAsk,
 } from './catalog.js';
@@ -43,6 +45,23 @@ const SKILL_PROMPTS = {
   friendly: 'Use a warm, friendly tone, like a helpful friend explaining it over coffee.',
   formal:
     'Use a professional, formal tone. Keep it polished and suited to a business audience.',
+};
+
+// One private instruction per output type. The label is public; the wording stays here.
+const OUTPUT_PROMPTS = {
+  answer: 'Give a normal written answer in clear prose. Use formatting only where it helps.',
+  code:
+    'Return complete, ready-to-run code. Put it in one fenced code block, say which language it is and how to run it, and cover the edge cases that matter.',
+  videoscript:
+    'Write a video script ready to record: a strong hook in the first line, then scenes or beats with what to say and what to show, and a clear ending.',
+  email:
+    'Write a ready-to-send email or message with a clear subject line when it fits, a direct opening and a clear ask or next step.',
+  post: 'Write a short social post with a strong first line, one clear idea and no filler hashtags.',
+  plan: 'Return an ordered plan or checklist with clear steps and the first step to do now.',
+  table: 'Return the result as a clean markdown table with clear column names.',
+  json: 'Return valid JSON only, with no text outside it. Use clear key names and a sensible shape.',
+  document:
+    'Return a structured document with clear headings, short sections and scannable bullets.',
 };
 
 // How the private layer talks to each maker's model.
@@ -168,18 +187,25 @@ function validSkillIds(skills) {
   return [...new Set((Array.isArray(skills) ? skills : []).filter((id) => valid.has(id)))];
 }
 
-function buildAddedLayer(ai, request, { effort = DEFAULT_EFFORT, skills = DEFAULT_SKILLS } = {}) {
+function buildAddedLayer(
+  ai,
+  request,
+  { effort = DEFAULT_EFFORT, skills = DEFAULT_SKILLS, output = DEFAULT_OUTPUT } = {},
+) {
   const effortId = EFFORTS[effort] ? effort : DEFAULT_EFFORT;
   const task = detectTask(request);
   const voice = AI_VOICE[ai.id] || AI_VOICE.custom;
   const speedLine = voice.speed[effortId] || voice.speed.balanced;
   const speedEnding = effortId === 'quick' ? 'Work as quickly as you can.' : 'Work as quickly as you can without losing quality.';
   const activeSkills = validSkillIds(skills);
+  const validOutputs = new Set(OUTPUTS.map((item) => item.id));
+  const outputId = validOutputs.has(output) ? output : DEFAULT_OUTPUT;
 
   const lines = [
     `You are a sharp ${ai.role} helping with a ${task.label} task. ${voice.style}`,
     `${speedLine} ${speedEnding}`,
     task.focus,
+    OUTPUT_PROMPTS[outputId],
   ];
 
   for (const id of activeSkills) {
@@ -196,14 +222,21 @@ function buildAddedLayer(ai, request, { effort = DEFAULT_EFFORT, skills = DEFAUL
 }
 
 // One ask, one model. The packet is everything sent for that single request.
-export function buildPacket(request, { model, aiId, effort = DEFAULT_EFFORT, skills = DEFAULT_SKILLS } = {}) {
-  const safe = describeAsk(request, { model, aiId, effort, skills });
+export function buildPacket(
+  request,
+  { model, aiId, effort = DEFAULT_EFFORT, skills = DEFAULT_SKILLS, output = DEFAULT_OUTPUT } = {},
+) {
+  const safe = describeAsk(request, { model, aiId, effort, skills, output });
   const task = detectTask(safe.original);
   const ai = AI_FAMILIES.find((item) => item.id === safe.aiId) || {
     id: 'custom',
     role: 'careful all-round analyst',
   };
-  const added = buildAddedLayer(ai, safe.original, { effort: safe.effort, skills: safe.skills });
+  const added = buildAddedLayer(ai, safe.original, {
+    effort: safe.effort,
+    skills: safe.skills,
+    output: safe.output,
+  });
 
   return {
     ...safe,
@@ -222,8 +255,11 @@ export function toPublicPacket(packet) {
     maker: packet.maker,
     model: packet.model,
     modelLabel: packet.modelLabel,
+    provider: packet.provider,
+    providerModel: packet.providerModel,
     original: packet.original,
     effort: packet.effort,
     skills: packet.skills,
+    output: packet.output,
   };
 }

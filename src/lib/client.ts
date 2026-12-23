@@ -1,19 +1,59 @@
 import type { AskConfig, StreamEvent } from '../types';
 
-const KEY_STORAGE = 'oneask.openrouter.key';
+const KEYS_STORAGE = 'oneask.keys.v2';
+const LEGACY_OPENROUTER_KEY = 'oneask.openrouter.key';
 
-export function loadStoredKey(): string {
+function cleanMap(value: unknown): Record<string, string> {
+  const keys: Record<string, string> = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return keys;
+  for (const [provider, key] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof key === 'string' && key.trim()) keys[provider] = key.trim();
+  }
+  return keys;
+}
+
+export function loadKeys(): Record<string, string> {
   try {
-    return window.localStorage.getItem(KEY_STORAGE) || '';
+    const raw = window.localStorage.getItem(KEYS_STORAGE);
+    let keys: Record<string, string> = {};
+    if (raw) {
+      try {
+        keys = cleanMap(JSON.parse(raw));
+      } catch {
+        keys = {};
+      }
+    }
+
+    const legacy = window.localStorage.getItem(LEGACY_OPENROUTER_KEY);
+    if (legacy && legacy.trim()) {
+      if (!keys.openrouter) {
+        keys = { ...keys, openrouter: legacy.trim() };
+        window.localStorage.setItem(KEYS_STORAGE, JSON.stringify(keys));
+      }
+      window.localStorage.removeItem(LEGACY_OPENROUTER_KEY);
+    }
+    return keys;
   } catch {
-    return '';
+    return {};
   }
 }
 
-export function storeKey(key: string): void {
+export function loadKey(provider: string): string {
+  return loadKeys()[provider] || '';
+}
+
+export function storeKey(provider: string, key: string): void {
   try {
-    if (key) window.localStorage.setItem(KEY_STORAGE, key);
-    else window.localStorage.removeItem(KEY_STORAGE);
+    const keys = loadKeys();
+    const clean = String(key || '').trim();
+    if (clean) keys[provider] = clean;
+    else delete keys[provider];
+
+    if (Object.keys(keys).length > 0) {
+      window.localStorage.setItem(KEYS_STORAGE, JSON.stringify(keys));
+    } else {
+      window.localStorage.removeItem(KEYS_STORAGE);
+    }
   } catch {
     // Private mode or storage blocked: the key still works for this tab.
   }
@@ -26,7 +66,7 @@ export async function streamDispatch(
   signal: AbortSignal,
 ): Promise<void> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (apiKey) headers['x-openrouter-key'] = apiKey;
+  if (apiKey) headers['x-ai-key'] = apiKey;
 
   const response = await fetch('/api/dispatch', {
     method: 'POST',
@@ -38,6 +78,7 @@ export async function streamDispatch(
       skills: config.skills,
       model: config.model,
       aiId: config.aiId,
+      output: config.output,
     }),
   });
 
