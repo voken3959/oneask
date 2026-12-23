@@ -1,114 +1,53 @@
-// Shared prompt engine. Used by the browser (live preview) and the server (real dispatch).
+// Private prompt engine. Runs only on the server. Never import this from src/.
+// The instructions below are the service's private work and must stay off the browser.
 
-export const EFFORTS = {
-  quick: {
-    id: 'quick',
-    label: 'Quick',
-    blurb: 'Fast, focused answers. Lighter on credits.',
-    maxTokens: 3000,
-  },
-  balanced: {
-    id: 'balanced',
-    label: 'Balanced',
-    blurb: 'Strong answers without the long wait.',
-    maxTokens: 5000,
-  },
-  max: {
-    id: 'max',
-    label: 'Max agents',
-    blurb: 'Deepest reasoning and parallel work. Uses more credits.',
-    maxTokens: 8000,
-  },
+import {
+  AI_FAMILIES,
+  DEFAULT_EFFORT,
+  DEFAULT_SKILLS,
+  EFFORTS,
+  MODEL_OPTIONS,
+  SKILLS,
+  describeAsk,
+} from './catalog.js';
+
+export { EFFORTS, MODEL_OPTIONS, SKILLS };
+
+// One private instruction per built-in skill.
+const SKILL_PROMPTS = {
+  human:
+    'Write like a real person, not an AI. Use plain words and varied sentence lengths. Never use stock phrases such as "delve", "tapestry", "in today\'s fast-paced world", "it\'s important to note", "unlock", "game-changer", "a testament to" or "not just X, but Y". Avoid em dashes, forced excitement and summary padding.',
+  concise: 'Lead with the answer. Cut the fluff and keep only what earns its place.',
+  simple:
+    'Use simple, everyday words. Replace jargon and technical terms with plain language a beginner can follow.',
+  summary: 'Open with a short summary of the answer in one or two sentences, then give the details.',
+  examples: 'Make abstract points concrete with examples, numbers or a short story.',
+  steps: 'Give the answer as clear numbered steps in the order they should be done.',
+  bullets: 'Use short bullet points for the key points instead of long paragraphs.',
+  table: 'Compare the options in a simple table when there are two or more choices.',
+  proscons: 'List the main pros and cons for each option, then say which side is stronger.',
+  verdict: 'Take a clear position. Pick the best option and explain why it wins.',
+  action: 'End with clear next steps or a short checklist.',
+  risks: 'Flag the main risks or things that could go wrong, and say how to reduce each one.',
+  numbers: 'Include concrete numbers, prices, dates, sizes or estimates wherever they help.',
+  facts:
+    'Double-check the key facts. Separate what is known from what is uncertain, and never invent sources or statistics.',
+  rigorous:
+    'Show your work. State your assumptions, check the logic and flag anything you are not sure about.',
+  sources:
+    'Use current, reliable sources. Link the claims that need proof and include the links in your answer.',
+  challenge:
+    'Push back where the request or its assumptions are weak. Say what you would do differently and why.',
+  original:
+    'Take a real creative swing. Skip safe, generic ideas. Offer distinctive options and explain why each could work.',
+  friendly: 'Use a warm, friendly tone, like a helpful friend explaining it over coffee.',
+  formal:
+    'Use a professional, formal tone. Keep it polished and suited to a business audience.',
 };
 
-export const DEFAULT_SKILLS = ['human', 'concise'];
-
-export const SKILLS = [
-  {
-    id: 'human',
-    label: 'Sound human',
-    icon: 'heart',
-    description: 'Natural rhythm, plain words, zero stock AI phrases.',
-    prompt:
-      'Write like a real person, not an AI. Use plain words and varied sentence lengths. Never use stock phrases such as "delve", "tapestry", "in today\'s fast-paced world", "it\'s important to note", "unlock", "game-changer", "a testament to" or "not just X, but Y". Avoid em dashes, forced excitement and summary padding.',
-  },
-  {
-    id: 'concise',
-    label: 'Cut the fluff',
-    icon: 'scissors',
-    description: 'Lead with the answer. Keep only what earns its place.',
-    prompt: 'Lead with the answer. Cut the fluff and keep only what earns its place.',
-  },
-  {
-    id: 'rigorous',
-    label: 'Show your work',
-    icon: 'badge',
-    description: 'Name assumptions, check logic, flag what is uncertain.',
-    prompt:
-      'Show your work. State your assumptions, check the logic and flag anything you are not sure about.',
-  },
-  {
-    id: 'sources',
-    label: 'Cite sources',
-    icon: 'link',
-    description: 'Use current sources and link the claims that need proof.',
-    prompt:
-      'Use current, reliable sources. Link the claims that need proof and include the links in your answer.',
-  },
-  {
-    id: 'challenge',
-    label: 'Push back',
-    icon: 'swords',
-    description: 'Challenge weak assumptions and say what you would change.',
-    prompt:
-      'Push back where the request or its assumptions are weak. Say what you would do differently and why.',
-  },
-  {
-    id: 'examples',
-    label: 'Use examples',
-    icon: 'lightbulb',
-    description: 'Turn abstract points into concrete examples and numbers.',
-    prompt: 'Make abstract points concrete with examples, numbers or a short story.',
-  },
-  {
-    id: 'action',
-    label: 'End with steps',
-    icon: 'list',
-    description: 'Finish with clear next steps or a short checklist.',
-    prompt: 'End with clear next steps or a short checklist.',
-  },
-  {
-    id: 'original',
-    label: 'Take a real swing',
-    icon: 'dice',
-    description: 'Skip safe, generic ideas. Offer distinctive options.',
-    prompt:
-      'Take a real creative swing. Skip safe, generic ideas. Offer distinctive options and explain why each could work.',
-  },
-];
-
-// Model IDs come from the live OpenRouter catalogue. Swap them here if a newer model lands.
-export const AI_LINEUP = [
-  {
-    id: 'chatgpt',
-    name: 'ChatGPT',
-    maker: 'OpenAI',
-    icon: 'orbit',
-    color: '#0c7c5f',
-    tint: '#dcefe7',
-    role: 'structured problem-solver',
-    tagline: 'Clear plans, tight structure and reliable all-round reasoning.',
-    bestFor: 'Turning a messy ask into a clean, usable plan.',
-    models: {
-      quick: 'openai/gpt-6.2-sol',
-      balanced: 'openai/gpt-6.2-sol',
-      max: 'openai/gpt-6.3-astra',
-    },
-    modelLabels: {
-      quick: 'GPT-6.2 Sol',
-      balanced: 'GPT-6.2 Sol',
-      max: 'GPT-6.3 Astra',
-    },
+// How the private layer talks to each maker's model.
+const AI_VOICE = {
+  chatgpt: {
     speed: {
       quick: 'Use your fast mode. Skip the warm-up and get to a complete answer.',
       balanced: 'Use reasoning where it helps, then answer directly.',
@@ -116,26 +55,7 @@ export const AI_LINEUP = [
     },
     style: 'Use clear structure and concrete detail.',
   },
-  {
-    id: 'claude',
-    name: 'Claude',
-    maker: 'Anthropic',
-    icon: 'burst',
-    color: '#c6552f',
-    tint: '#f7e2d7',
-    role: 'thoughtful writer and analyst',
-    tagline: 'Nuanced thinking, careful writing and a strong point of view.',
-    bestFor: 'Anything where tone, judgment and nuance matter.',
-    models: {
-      quick: 'anthropic/claude-sonnet-5.6',
-      balanced: 'anthropic/claude-opus-5.6',
-      max: 'anthropic/claude-opus-5.6',
-    },
-    modelLabels: {
-      quick: 'Claude Sonnet 5.6',
-      balanced: 'Claude Opus 5.6',
-      max: 'Claude Opus 5.6',
-    },
+  claude: {
     speed: {
       quick: 'Use your fast mode. Skip the warm-up and get to a complete answer.',
       balanced: 'Think carefully where it matters, then answer directly.',
@@ -143,26 +63,7 @@ export const AI_LINEUP = [
     },
     style: 'Write with care, nuance and a strong point of view.',
   },
-  {
-    id: 'gemini',
-    name: 'Gemini',
-    maker: 'Google',
-    icon: 'sparkles',
-    color: '#2458c6',
-    tint: '#dfe8fb',
-    role: 'thorough researcher and planner',
-    tagline: 'Broad knowledge, careful planning and lots of context held at once.',
-    bestFor: 'Big briefs, research sweeps and multi-part plans.',
-    models: {
-      quick: 'google/gemini-4-neon',
-      balanced: 'google/gemini-4-carbon',
-      max: 'google/gemini-4-argon',
-    },
-    modelLabels: {
-      quick: 'Gemini 4 Neon',
-      balanced: 'Gemini 4 Carbon',
-      max: 'Gemini 4 Argon',
-    },
+  gemini: {
     speed: {
       quick: 'Use your fast mode. Skip the warm-up and get to a complete answer.',
       balanced: 'Think it through where it matters, then answer directly.',
@@ -170,26 +71,7 @@ export const AI_LINEUP = [
     },
     style: 'Be thorough and practical. Connect the details to the big picture.',
   },
-  {
-    id: 'perplexity',
-    name: 'Perplexity',
-    maker: 'Perplexity',
-    icon: 'search',
-    color: '#0a7c86',
-    tint: '#d9eff1',
-    role: 'evidence-first researcher',
-    tagline: 'Answers tied to fresh sources you can actually check.',
-    bestFor: 'Facts, comparisons, prices and anything that needs citations.',
-    models: {
-      quick: 'perplexity/sonar',
-      balanced: 'perplexity/sonar-pro',
-      max: 'perplexity/sonar-pro-search',
-    },
-    modelLabels: {
-      quick: 'Sonar',
-      balanced: 'Sonar Pro',
-      max: 'Sonar Pro Search',
-    },
+  perplexity: {
     speed: {
       quick: 'Use fast search. Find the strongest sources and answer directly.',
       balanced: 'Search a few strong sources, check the key facts and answer directly.',
@@ -197,26 +79,7 @@ export const AI_LINEUP = [
     },
     style: 'Prefer verifiable facts and include source links for claims that need them.',
   },
-  {
-    id: 'grok',
-    name: 'Grok',
-    maker: 'xAI',
-    icon: 'slash',
-    color: '#25221e',
-    tint: '#e7e3da',
-    role: 'direct, sceptical analyst',
-    tagline: 'Straight talk, a contrarian eye and very little corporate polish.',
-    bestFor: 'Stress-testing an idea and hearing the blunt version.',
-    models: {
-      quick: 'x-ai/grok-4.7',
-      balanced: 'x-ai/grok-4.7',
-      max: 'x-ai/grok-4.7',
-    },
-    modelLabels: {
-      quick: 'Grok 4.7',
-      balanced: 'Grok 4.7',
-      max: 'Grok 4.7',
-    },
+  grok: {
     speed: {
       quick: 'Use your fast mode. Skip the warm-up and keep it direct.',
       balanced: 'Cut to the point and answer directly.',
@@ -224,26 +87,7 @@ export const AI_LINEUP = [
     },
     style: 'Be direct and a little sceptical. Skip corporate polish.',
   },
-  {
-    id: 'deepseek',
-    name: 'DeepSeek',
-    maker: 'DeepSeek',
-    icon: 'waves',
-    color: '#3a45b8',
-    tint: '#e2e4f8',
-    role: 'careful technical and analytical thinker',
-    tagline: 'Patient reasoning for logic, numbers and code.',
-    bestFor: 'Math, technical trade-offs and step-by-step logic.',
-    models: {
-      quick: 'deepseek/deepseek-v4.1-flash-1214',
-      balanced: 'deepseek/deepseek-v4-pro',
-      max: 'deepseek/deepseek-v4-pro',
-    },
-    modelLabels: {
-      quick: 'DeepSeek V4.1 Flash',
-      balanced: 'DeepSeek V4 Pro',
-      max: 'DeepSeek V4 Pro',
-    },
+  deepseek: {
     speed: {
       quick: 'Use your fast mode. Skip the warm-up and answer directly.',
       balanced: 'Reason carefully where it matters, then answer directly.',
@@ -251,78 +95,15 @@ export const AI_LINEUP = [
     },
     style: 'Reason carefully and double-check the math and logic.',
   },
-];
-
-// Used when the user pastes a model ID from an OpenRouter maker outside the lineup.
-export const CUSTOM_AI = {
-  id: 'custom',
-  name: 'Custom model',
-  maker: 'OpenRouter',
-  icon: 'orbit',
-  color: '#5b5348',
-  tint: '#ece6db',
-  role: 'careful all-round analyst',
-  tagline: 'Any other model from the OpenRouter catalogue.',
-  bestFor: 'When the model you want is not on the short list.',
-  models: {},
-  modelLabels: {},
-  speed: {
-    quick: 'Use your fast mode. Skip the warm-up and get to a complete answer.',
-    balanced: 'Use reasoning where it helps, then answer directly.',
-    max: 'Use your strongest reasoning mode and work through the hard parts step by step.',
+  custom: {
+    speed: {
+      quick: 'Use your fast mode. Skip the warm-up and get to a complete answer.',
+      balanced: 'Use reasoning where it helps, then answer directly.',
+      max: 'Use your strongest reasoning mode and work through the hard parts step by step.',
+    },
+    style: 'Write with clarity, care and concrete detail.',
   },
-  style: 'Write with clarity, care and concrete detail.',
 };
-
-export const AI_FAMILIES = [...AI_LINEUP, CUSTOM_AI];
-
-// Every model a user can pick. One pick = one model per ask.
-function buildModelOptions() {
-  const seen = new Set();
-  const options = [];
-  for (const ai of AI_LINEUP) {
-    for (const tier of ['quick', 'balanced', 'max']) {
-      const id = ai.models[tier];
-      if (!id || seen.has(id)) continue;
-      seen.add(id);
-      options.push({ id, label: ai.modelLabels[tier], maker: ai.maker, aiId: ai.id });
-    }
-  }
-  return options;
-}
-
-export const MODEL_OPTIONS = buildModelOptions();
-export const DEFAULT_MODEL = MODEL_OPTIONS[0]?.id || '';
-
-const PROVIDER_FAMILY = {
-  openai: 'chatgpt',
-  anthropic: 'claude',
-  google: 'gemini',
-  perplexity: 'perplexity',
-  'x-ai': 'grok',
-  deepseek: 'deepseek',
-};
-
-function prettyModelName(id) {
-  const tail = String(id || '').split('/').slice(1).join('/').replace(/:.*$/, '');
-  if (!tail) return 'Custom model';
-  return tail
-    .replace(/[-_]+/g, ' ')
-    .replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
-    .slice(0, 48);
-}
-
-export function resolveModel({ model, aiId } = {}) {
-  const id = String(model || '').trim();
-  const option = MODEL_OPTIONS.find((item) => item.id === id);
-  let ai = AI_FAMILIES.find((item) => item.id === (aiId || option?.aiId));
-  if (!ai) {
-    const prefix = id.split('/')[0].toLowerCase();
-    ai = AI_FAMILIES.find((item) => item.id === PROVIDER_FAMILY[prefix]) || CUSTOM_AI;
-  }
-  const modelLabel = option?.label || prettyModelName(id);
-  return { model: id, ai, modelLabel };
-}
 
 const TASK_RULES = [
   {
@@ -387,22 +168,23 @@ function validSkillIds(skills) {
   return [...new Set((Array.isArray(skills) ? skills : []).filter((id) => valid.has(id)))];
 }
 
-export function buildAddedLayer(ai, request, { effort = 'balanced', skills = DEFAULT_SKILLS } = {}) {
-  const effortId = EFFORTS[effort] ? effort : 'balanced';
+function buildAddedLayer(ai, request, { effort = DEFAULT_EFFORT, skills = DEFAULT_SKILLS } = {}) {
+  const effortId = EFFORTS[effort] ? effort : DEFAULT_EFFORT;
   const task = detectTask(request);
-  const speedLine = ai.speed[effortId] || ai.speed.balanced;
+  const voice = AI_VOICE[ai.id] || AI_VOICE.custom;
+  const speedLine = voice.speed[effortId] || voice.speed.balanced;
   const speedEnding = effortId === 'quick' ? 'Work as quickly as you can.' : 'Work as quickly as you can without losing quality.';
   const activeSkills = validSkillIds(skills);
 
   const lines = [
-    `You are a sharp ${ai.role} helping with a ${task.label} task. ${ai.style}`,
+    `You are a sharp ${ai.role} helping with a ${task.label} task. ${voice.style}`,
     `${speedLine} ${speedEnding}`,
     task.focus,
   ];
 
   for (const id of activeSkills) {
-    const skill = SKILLS.find((item) => item.id === id);
-    if (skill) lines.push(skill.prompt);
+    const prompt = SKILL_PROMPTS[id];
+    if (prompt) lines.push(prompt);
   }
 
   lines.push(
@@ -414,27 +196,34 @@ export function buildAddedLayer(ai, request, { effort = 'balanced', skills = DEF
 }
 
 // One ask, one model. The packet is everything sent for that single request.
-export function buildPacket(request, { model, aiId, effort = 'balanced', skills = DEFAULT_SKILLS } = {}) {
-  const original = String(request || '').trim();
-  const effortId = EFFORTS[effort] ? effort : 'balanced';
-  const activeSkills = validSkillIds(skills);
-  const task = detectTask(original);
-  const resolved = resolveModel({ model, aiId });
-  const added = buildAddedLayer(resolved.ai, original, { effort: effortId, skills: activeSkills });
-  const fullPrompt = `[ADDED ON TOP]\n${added}\n\n[YOUR ASK]\n${original}`;
+export function buildPacket(request, { model, aiId, effort = DEFAULT_EFFORT, skills = DEFAULT_SKILLS } = {}) {
+  const safe = describeAsk(request, { model, aiId, effort, skills });
+  const task = detectTask(safe.original);
+  const ai = AI_FAMILIES.find((item) => item.id === safe.aiId) || {
+    id: 'custom',
+    role: 'careful all-round analyst',
+  };
+  const added = buildAddedLayer(ai, safe.original, { effort: safe.effort, skills: safe.skills });
 
   return {
-    aiId: resolved.ai.id,
-    name: resolved.ai.name,
-    maker: resolved.ai.maker,
-    model: resolved.model,
-    modelLabel: resolved.modelLabel,
-    original,
+    ...safe,
     added,
-    fullPrompt,
-    effort: effortId,
-    skills: activeSkills,
+    fullPrompt: `[ADDED ON TOP]\n${added}\n\n[YOUR ASK]\n${safe.original}`,
     taskType: task.type,
     taskLabel: task.label,
+  };
+}
+
+// What the browser is allowed to see. Never includes the added instructions.
+export function toPublicPacket(packet) {
+  return {
+    aiId: packet.aiId,
+    name: packet.name,
+    maker: packet.maker,
+    model: packet.model,
+    modelLabel: packet.modelLabel,
+    original: packet.original,
+    effort: packet.effort,
+    skills: packet.skills,
   };
 }
