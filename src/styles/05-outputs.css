@@ -1,0 +1,222 @@
+/* ============================================================
+   Output picker, outputs section, direct-maker key dialog
+   ============================================================ */
+
+/* Output picker — same pill size, accent treatment when active */
+.output-pills {
+  gap: 7px;
+}
+
+.output-pill {
+  flex: none;
+  background: #fffdf8;
+}
+
+.output-pill:hover {
+  background: #fff;
+  border-color: var(--ink);
+}
+
+.output-pill.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-deep);
+  color: #7a2410;
+  box-shadow: inset 0 0 0 1px rgba(220, 67, 22, 0.22);
+}
+
+.output-pill.active svg {
+  color: var(--accent-deep);
+}
+
+/* ============================================================
+   Outputs
+   ============================================================ */
+
+.outputs-section {
+  padding-top: 92px;
+  padding-bottom: 92px;
+}
+
+.outputs-section .section-head {
+  margin-bottom: 30px;
+}
+
+.output-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.output-chip {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 11px;
+  row-gap: 2px;
+  align-items: center;
+  min-width: 0;
+  padding: 13px 14px;
+  background: var(--paper-2);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 16px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.output-chip:hover {
+  transform: translateY(-2px);
+  border-color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.output-chip > svg {
+  grid-row: 1 / span 2;
+  box-sizing: content-box;
+  width: 20px;
+  height: 20px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(221, 68, 22, 0.24);
+  color: var(--accent-deep);
+  flex: none;
+}
+
+.output-chip strong {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.output-chip > span {
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* Key dialog provider picker */
+
+.key-providers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 18px;
+}
+
+.key-provider {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.key-provider:hover {
+  border-color: var(--ink);
+  background: #fffdf8;
+  transform: translateY(-1px);
+}
+
+.key-provider.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper-2);
+}
+
+.key-provider.active:hover {
+  background: #2f2a22;
+  color: var(--paper-2);
+}
+
+.key-provider.connected::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: #2e9d6d;
+  box-shadow: 0 0 0 2px rgba(46, 157, 109, 0.22);
+}
+
+.key-server-note {
+  margin: 8px 0 0;
+  padding: 9px 11px;
+  background: #efe9de;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.key-hint {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+
+@media (max-width: 760px) {
+  .outputs-section {
+    padding-top: 72px;
+    padding-bottom: 72px;
+  }
+
+  .output-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .output-chip {
+    padding: 11px 12px;
+    border-radius: 14px;
+  }
+
+  .key-providers {
+    gap: 5px;
+    margin-bottom: 15px;
+  }
+
+  .key-provider {
+    padding: 5px 9px;
+    font-size: 11.5px;
+  }
+
+  .modal {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+}
+
+@media (max-width: 520px) {
+  .output-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .output-pill {
+    padding: 5px 9px 5px 8px;
+    font-size: 11.5px;
+  }
+
+  .key-provider {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+}
