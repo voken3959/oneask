@@ -4,15 +4,20 @@ import remarkGfm from 'remark-gfm';
 import {
   Asterisk,
   BadgeCheck,
+  Braces,
   Briefcase,
   Calculator,
+  Clapperboard,
   Dices,
+  FileText,
   Heart,
   Lightbulb,
   Link2,
   List,
   ListChecks,
   ListOrdered,
+  Mail,
+  Megaphone,
   MessageCircle,
   Orbit,
   Scale,
@@ -25,11 +30,12 @@ import {
   Swords,
   Table2,
   Target,
+  Terminal,
   TriangleAlert,
   Waves,
   Zap,
 } from 'lucide-react';
-import type { AiInfo, SkillInfo } from '../types';
+import type { AiInfo, OutputInfo, SkillInfo } from '../types';
 
 export function Logo({ onClick }: { onClick?: () => void }) {
   const content = (
@@ -106,10 +112,21 @@ const SKILL_ICONS: Record<string, typeof Heart> = {
   dice: Dices,
   smile: Smile,
   briefcase: Briefcase,
+  terminal: Terminal,
+  clapper: Clapperboard,
+  mail: Mail,
+  megaphone: Megaphone,
+  braces: Braces,
+  file: FileText,
 };
 
 export function SkillIcon({ skill, size = 18 }: { skill: Pick<SkillInfo, 'icon'>; size?: number }) {
   const Icon = SKILL_ICONS[skill.icon] || Sparkles;
+  return <Icon size={size} strokeWidth={2.2} aria-hidden="true" />;
+}
+
+export function OutputIcon({ output, size = 16 }: { output: Pick<OutputInfo, 'icon'>; size?: number }) {
+  const Icon = SKILL_ICONS[output.icon] || Sparkles;
   return <Icon size={size} strokeWidth={2.2} aria-hidden="true" />;
 }
 
