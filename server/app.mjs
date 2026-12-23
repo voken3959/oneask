@@ -2,7 +2,7 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EFFORTS, MODEL_OPTIONS, SKILLS, buildPacket } from '../shared/engine.js';
+import { EFFORTS, MODEL_OPTIONS, SKILLS, buildPacket, toPublicPacket } from '../shared/engine.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OPENROUTER_URL = process.env.OPENROUTER_URL || 'https://openrouter.ai/api/v1/chat/completions';
@@ -58,7 +58,7 @@ export function createApp({ serveStatic = true } = {}) {
     }
 
     const aiId = typeof req.body?.aiId === 'string' ? req.body.aiId : '';
-    const effort = EFFORTS[req.body?.effort] ? req.body.effort : 'balanced';
+    const effort = EFFORTS[req.body?.effort] ? req.body.effort : 'max';
     const rawSkills = Array.isArray(req.body?.skills) ? req.body.skills : [];
     const skills = [...new Set(rawSkills.filter((id) => VALID_SKILLS.has(id)))];
 
@@ -85,7 +85,7 @@ export function createApp({ serveStatic = true } = {}) {
     };
 
     try {
-      send({ type: 'start', packet, effort });
+      send({ type: 'start', packet: toPublicPacket(packet), effort });
 
       const result = await runOne(packet, { apiKey, effort, signal: runController.signal, send });
       if (closed) return;

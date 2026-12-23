@@ -12,8 +12,6 @@ export interface AiInfo {
   bestFor: string;
   models: Record<EffortId, string>;
   modelLabels: Record<EffortId, string>;
-  speed: Record<EffortId, string>;
-  style: string;
 }
 
 export interface ModelOption {
@@ -28,7 +26,6 @@ export interface SkillInfo {
   label: string;
   icon: string;
   description: string;
-  prompt: string;
 }
 
 export interface EffortInfo {
@@ -46,6 +43,7 @@ export interface AskConfig {
   aiId: string;
 }
 
+// Safe summary of an ask for the UI. The added instructions never reach the browser.
 export interface Packet {
   aiId: string;
   name: string;
@@ -53,12 +51,8 @@ export interface Packet {
   model: string;
   modelLabel: string;
   original: string;
-  added: string;
-  fullPrompt: string;
   effort: EffortId;
   skills: string[];
-  taskType: string;
-  taskLabel: string;
 }
 
 export type ResultStatus = 'queued' | 'thinking' | 'answering' | 'done' | 'error';
