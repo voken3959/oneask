@@ -1,9 +1,9 @@
 import type { CSSProperties, KeyboardEvent, RefObject } from 'react';
 import { ArrowUpRight, Check, ChevronDown, Plus } from 'lucide-react';
-import { AI_FAMILIES, EFFORTS, EFFORT_IDS, MODEL_OPTIONS, SKILLS } from '../lib/engine';
+import { AI_FAMILIES, EFFORTS, EFFORT_IDS, MODEL_OPTIONS, OUTPUTS, SKILLS } from '../lib/engine';
 import { PROMPT_CHIPS } from '../lib/demo';
 import type { EffortId, ModelOption } from '../types';
-import { AiMark, SkillIcon } from './Ui';
+import { AiMark, OutputIcon, SkillIcon } from './Ui';
 
 export const CUSTOM_MODEL_VALUE = '__custom__';
 
@@ -16,6 +16,8 @@ export interface ComposerProps {
   setEffort: (value: EffortId) => void;
   skills: string[];
   toggleSkill: (id: string) => void;
+  output: string;
+  setOutput: (value: string) => void;
   modelId: string;
   customOpen: boolean;
   customModel: string;
@@ -45,6 +47,8 @@ export function Composer({
   setEffort,
   skills,
   toggleSkill,
+  output,
+  setOutput,
   modelId,
   customOpen,
   customModel,
@@ -157,6 +161,31 @@ export function Composer({
 
         <div className="composer-block">
           <div className="block-head">
+            <span className="micro-label">WHAT YOU GET BACK</span>
+            <span className="muted">Words, scripts, tables and more</span>
+          </div>
+          <div className="skill-pills output-pills" role="group" aria-label="Output type">
+            {OUTPUTS.map((item) => {
+              const active = output === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`skill-pill output-pill ${active ? 'active' : ''}`}
+                  onClick={() => setOutput(item.id)}
+                  aria-pressed={active}
+                  title={item.description}
+                >
+                  {active ? <Check size={13} strokeWidth={3} /> : <OutputIcon output={item} size={13} />}
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="composer-block">
+          <div className="block-head">
             <span className="micro-label">PICK ONE MODEL</span>
             <span className="muted">Only this model runs</span>
           </div>
@@ -230,7 +259,7 @@ export function Composer({
         <button type="button" className="send-btn" onClick={onSubmit} disabled={!canSend}>
           <span className="send-copy">
             <span className="send-label">Send to {targetLabel}</span>
-            <span className="send-sub">Your ask + the layer · one model, one answer</span>
+            <span className="send-sub">Your ask + one model, one answer</span>
           </span>
           <span className="send-arrow" aria-hidden="true">
             <ArrowUpRight size={22} strokeWidth={2.6} />
@@ -240,7 +269,7 @@ export function Composer({
         <p className="composer-footnote">
           {hasKey ? (
             <>
-              Live run · one request to {targetLabel} on your OpenRouter credits.{' '}
+              Live run · one request to {targetLabel} on your own AI key.{' '}
               <button type="button" className="text-link" onClick={onSample}>
                 Or watch a sample run
               </button>

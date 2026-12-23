@@ -15,7 +15,7 @@ import {
   Timer,
   X,
 } from 'lucide-react';
-import { AI_FAMILIES, EFFORTS, SKILLS } from '../lib/engine';
+import { AI_FAMILIES, EFFORTS, OUTPUTS, PROVIDERS, SKILLS } from '../lib/engine';
 import { copyText, formatElapsed, formatMs } from '../lib/client';
 import type { AskConfig, ResultStatus, RunState } from '../types';
 import { AiMark, MarkdownAnswer } from './Ui';
@@ -101,6 +101,11 @@ export function Studio({ run, elapsedMs, hasKey, onEdit, onRunAgain, onConnectKe
 
   const totalMs = run.endedAt ? run.endedAt - run.startedAt : elapsedMs;
   const activeSkills = SKILLS.filter((skill) => packet.skills.includes(skill.id));
+  const outputLabel =
+    packet.output && packet.output !== 'answer'
+      ? OUTPUTS.find((item) => item.id === packet.output)?.label
+      : undefined;
+  const providerName = PROVIDERS[packet.provider]?.name || 'OpenRouter';
 
   const stepStates: ('done' | 'active' | 'pending' | 'error')[] =
     phase === 'done'
@@ -206,6 +211,7 @@ export function Studio({ run, elapsedMs, hasKey, onEdit, onRunAgain, onConnectKe
                   </span>
                 ))
               )}
+              {outputLabel && <span className="meta-chip">{outputLabel}</span>}
               <span className="meta-chip">{packet.modelLabel}</span>
             </div>
             <span className="ask-meta-note">Your words stay untouched.</span>
@@ -269,7 +275,9 @@ export function Studio({ run, elapsedMs, hasKey, onEdit, onRunAgain, onConnectKe
               <AiMark ai={ai} size="lg" />
               <div>
                 <h2>{packet.name}</h2>
-                <span className="model-tag">{packet.modelLabel} · your pick</span>
+                <span className="model-tag">
+                  {packet.modelLabel} · {providerName}
+                </span>
               </div>
             </div>
 
