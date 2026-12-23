@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { KeyRound } from 'lucide-react';
-import { DEFAULT_MODEL, DEFAULT_SKILLS, MODEL_OPTIONS, buildPacket } from './lib/engine';
+import { DEFAULT_EFFORT, DEFAULT_MODEL, DEFAULT_SKILLS, MODEL_OPTIONS, describeAsk } from './lib/engine';
 import { DEMO_ANSWERS, DEMO_LATENCIES, SAMPLE_PROMPT } from './lib/demo';
 import { loadStoredKey, storeKey, streamDispatch } from './lib/client';
 import type { AskConfig, EffortId, KeyDialogState, RunState, StreamEvent } from './types';
@@ -23,7 +23,7 @@ function chunkText(text: string, size = 16): string[] {
 export default function App() {
   const [view, setView] = useState<'home' | 'studio'>('home');
   const [prompt, setPrompt] = useState('');
-  const [effort, setEffort] = useState<EffortId>('balanced');
+  const [effort, setEffort] = useState<EffortId>(DEFAULT_EFFORT);
   const [skills, setSkills] = useState<string[]>(DEFAULT_SKILLS);
   const [modelId, setModelId] = useState<string>(DEFAULT_MODEL);
   const [customOpen, setCustomOpen] = useState(false);
@@ -177,7 +177,7 @@ export default function App() {
     const token = runTokenRef.current;
     runFinishedRef.current = false;
 
-    const packet = buildPacket(config.prompt, {
+    const packet = describeAsk(config.prompt, {
       model: config.model,
       aiId: config.aiId,
       effort: config.effort,
@@ -237,12 +237,12 @@ export default function App() {
     const sampleModel = customOpen ? customModel.trim() || DEFAULT_MODEL : listedOption.id;
     const sampleConfig: AskConfig = {
       prompt: SAMPLE_PROMPT,
-      effort: 'balanced',
+      effort: DEFAULT_EFFORT,
       skills: [...SAMPLE_SKILLS],
       model: sampleModel,
       aiId: customOpen ? '' : listedOption.aiId,
     };
-    const packet = buildPacket(SAMPLE_PROMPT, {
+    const packet = describeAsk(SAMPLE_PROMPT, {
       model: sampleConfig.model,
       aiId: sampleConfig.aiId,
       effort: sampleConfig.effort,
@@ -395,7 +395,7 @@ export default function App() {
           <Logo onClick={handleLogoClick} />
           {view === 'home' ? (
             <nav className="site-nav" aria-label="Main">
-              <a href="#layer">How the layer works</a>
+              <a href="#layer">How it works</a>
               <a href="#skills">Skills</a>
               <a href="#lineup">Models</a>
               <a href="#faster">Why faster</a>

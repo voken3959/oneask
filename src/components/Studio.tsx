@@ -119,10 +119,10 @@ export function Studio({ run, elapsedMs, hasKey, onEdit, onRunAgain, onConnectKe
 
   const subtitle =
     phase === 'done'
-      ? `One ask, one model, one layer on top. ${packet.name} answered in ${formatMs(result.ms)}.`
+      ? `One ask, one model, one answer. ${packet.name} answered in ${formatMs(result.ms)}.`
       : phase === 'failed'
-        ? 'No answer this time. Your ask and its layer are ready if you want to try again.'
-        : `${packet.modelLabel} has your ask and the layer beside it. The answer will appear here when it lands.`;
+        ? 'No answer this time. Your ask is ready if you want to try again.'
+        : `${packet.modelLabel} has your ask. The answer will appear here when it lands.`;
 
   const isKeyProblem = ['invalid_key', 'credits', 'no_key'].includes(run.error?.code || '');
 
@@ -208,7 +208,7 @@ export function Studio({ run, elapsedMs, hasKey, onEdit, onRunAgain, onConnectKe
               )}
               <span className="meta-chip">{packet.modelLabel}</span>
             </div>
-            <span className="ask-meta-note">Your words stay untouched. The layer is on the right.</span>
+            <span className="ask-meta-note">Your words stay untouched.</span>
           </div>
         </section>
 
@@ -309,48 +309,12 @@ export function Studio({ run, elapsedMs, hasKey, onEdit, onRunAgain, onConnectKe
                   {copied === 'answer' ? <Check size={15} /> : <Copy size={15} />}
                   {copied === 'answer' ? 'Copied answer' : 'Copy answer'}
                 </button>
-                <button type="button" className="btn" onClick={() => copy('prompt', packet.fullPrompt)}>
-                  {copied === 'prompt' ? <Check size={15} /> : <Copy size={15} />}
-                  {copied === 'prompt' ? 'Copied prompt' : 'Copy full prompt'}
-                </button>
                 <span className="meta">
                   {packet.modelLabel} answered in {formatMs(result.ms)} · total run {formatMs(totalMs)}
                 </span>
               </div>
             )}
           </div>
-
-          <aside className="layer-panel" aria-label="Prompt sent to the model">
-            <span className="micro-label on-dark">THE PROMPT WE SENT</span>
-            <h3>What we added for {packet.name}.</h3>
-            <p className="layer-note">
-              Your words stayed the same. We put this layer on top before sending.
-            </p>
-
-            <div className="pair-block">
-              <span className="pair-label">YOU SAID</span>
-              <blockquote className="said-box">{packet.original}</blockquote>
-            </div>
-
-            <div className="pair-block">
-              <span className="pair-label accent">+ WE ADDED ON TOP</span>
-              <div className="added-box">{packet.added}</div>
-            </div>
-
-            <details>
-              <summary>See the full prompt exactly as sent</summary>
-              <pre>{packet.fullPrompt}</pre>
-            </details>
-
-            <button
-              type="button"
-              className="btn btn-ghost-on-dark"
-              onClick={() => copy('layer', packet.fullPrompt)}
-            >
-              {copied === 'layer' ? <Check size={15} /> : <Copy size={15} />}
-              {copied === 'layer' ? 'Copied full prompt' : 'Copy full prompt'}
-            </button>
-          </aside>
         </section>
 
         {phase !== 'running' && (
