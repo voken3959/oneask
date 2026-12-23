@@ -1,8 +1,6 @@
-import { useMemo, useState } from 'react';
-import { ArrowUp, ArrowUpRight, Check, Copy, Plus, X } from 'lucide-react';
-import { AI_LINEUP, SKILLS, buildPacket } from '../lib/engine';
+import { ArrowUp, ArrowUpRight, Check, Plus, X } from 'lucide-react';
+import { AI_LINEUP, SKILLS } from '../lib/engine';
 import { SAMPLE_PROMPT } from '../lib/demo';
-import { copyText } from '../lib/client';
 import type { AiInfo } from '../types';
 import { AiMark, SkillIcon } from './Ui';
 import { Composer, type ComposerProps } from './Composer';
@@ -19,28 +17,6 @@ function modelNames(ai: AiInfo) {
 }
 
 export function Landing({ composer, skills, toggleSkill, scrollToComposer }: LandingProps) {
-  const [activeAiId, setActiveAiId] = useState('claude');
-  const [copied, setCopied] = useState(false);
-  const activeAi = AI_LINEUP.find((ai) => ai.id === activeAiId) || AI_LINEUP[0];
-  const activePacket = useMemo(
-    () =>
-      buildPacket(SAMPLE_PROMPT, {
-        model: activeAi.models.balanced,
-        aiId: activeAi.id,
-        effort: 'balanced',
-        skills: ['human', 'concise'],
-      }),
-    [activeAi],
-  );
-
-  const copyLayer = async () => {
-    const ok = await copyText(activePacket.fullPrompt);
-    if (ok) {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    }
-  };
-
   const humanSkill = SKILLS[0];
   const humanActive = skills.includes(humanSkill.id);
 
@@ -60,9 +36,9 @@ export function Landing({ composer, skills, toggleSkill, scrollToComposer }: Lan
               </span>
             </h1>
             <p className="hero-sub">
-              Pick the AI you rate most. Type your ask the way you would tell a friend. We add a
-              layer built for that model, send it once with your own key, and hand you the finished
-              answer.
+              Pick the AI you rate most. Type your ask the way you would tell a friend. We add our
+              own private layer for that model, send it once with your own key, and hand you the
+              finished answer.
             </p>
 
             <ul className="hero-facts">
@@ -70,10 +46,10 @@ export function Landing({ composer, skills, toggleSkill, scrollToComposer }: Lan
                 <Check size={15} strokeWidth={3} /> One AI model per ask, your pick
               </li>
               <li>
-                <Check size={15} strokeWidth={3} /> 8 built-in skills, zero installs
+                <Check size={15} strokeWidth={3} /> 20 built-in skills, zero installs
               </li>
               <li>
-                <Check size={15} strokeWidth={3} /> Runs on your OpenRouter key and credits
+                <Check size={15} strokeWidth={3} /> Max agents is the default effort
               </li>
             </ul>
 
@@ -104,7 +80,7 @@ export function Landing({ composer, skills, toggleSkill, scrollToComposer }: Lan
             <span className="proof-label">ask, written once your way</span>
           </div>
           <div className="proof-cell">
-            <span className="proof-num">8</span>
+            <span className="proof-num">20</span>
             <span className="proof-label">skills built in, nothing to install</span>
           </div>
           <div className="proof-cell">
@@ -119,14 +95,15 @@ export function Landing({ composer, skills, toggleSkill, scrollToComposer }: Lan
           <div className="layer-intro">
             <span className="eyebrow on-dark">
               <span className="eyebrow-dot" />
-              THE PROMPT LAYER
+              HOW IT WORKS
             </span>
             <h2>
               You say it once. We say it right to <em>your AI.</em>
             </h2>
             <p className="section-sub on-dark">
-              Nothing is rewritten or hidden. Your words go in untouched. On top, we add a short
-              instruction layer built for the model you picked. Here is exactly what goes out.
+              Your words go in untouched. On top, OneAsk adds its own private instructions, built
+              for the model you picked, your task, your effort level and your skills. The layer
+              stays on our side and is never shown.
             </p>
 
             <ol className="layer-points">
@@ -140,7 +117,7 @@ export function Landing({ composer, skills, toggleSkill, scrollToComposer }: Lan
               <li>
                 <span>2</span>
                 <div>
-                  <strong>We add a layer for your model.</strong>
+                  <strong>We add our private layer.</strong>
                   <p>Its strengths, your task, your effort level and the skills you picked, written as clear instructions.</p>
                 </div>
               </li>
@@ -148,44 +125,25 @@ export function Landing({ composer, skills, toggleSkill, scrollToComposer }: Lan
                 <span>3</span>
                 <div>
                   <strong>One send to one model.</strong>
-                  <p>Your ask and its layer go straight to the model you picked, using your key. You read the answer, not a pile of tabs.</p>
+                  <p>Your ask and the layer go straight to the model you picked, using your key. You read the answer, not a pile of tabs.</p>
                 </div>
               </li>
             </ol>
           </div>
 
           <div className="layer-stage">
-            <div className="layer-tabs" role="tablist" aria-label="Choose an AI prompt layer">
-              {AI_LINEUP.map((ai) => (
-                <button
-                  key={ai.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={ai.id === activeAiId}
-                  className={ai.id === activeAiId ? 'layer-tab active' : 'layer-tab'}
-                  onClick={() => {
-                    setActiveAiId(ai.id);
-                    setCopied(false);
-                  }}
-                >
-                  <AiMark ai={ai} size="xs" />
-                  {ai.name}
-                </button>
-              ))}
-            </div>
-
-            <article className="layer-card" role="tabpanel">
+            <article className="layer-card">
               <div className="layer-card-head">
                 <div>
-                  <span className="micro-label on-dark">PROMPT FOR {activeAi.name.toUpperCase()}</span>
+                  <span className="micro-label on-dark">ONE ASK, ONE SEND</span>
                   <h3>The ask, plus our layer.</h3>
                 </div>
-                <span className="layer-model">{activePacket.modelLabel}</span>
+                <span className="layer-model">Max agents · default</span>
               </div>
 
               <div className="layer-said">
-                <span className="pair-label">YOU SAID</span>
-                <blockquote>{activePacket.original}</blockquote>
+                <span className="pair-label">YOUR ASK</span>
+                <blockquote>{SAMPLE_PROMPT}</blockquote>
               </div>
 
               <div className="layer-join" aria-hidden="true">
@@ -193,26 +151,22 @@ export function Landing({ composer, skills, toggleSkill, scrollToComposer }: Lan
                   <Plus size={15} strokeWidth={3} />
                 </span>
                 <span className="join-line" />
-                <span className="join-text">THEN WE ADDED THIS ON TOP</span>
+                <span className="join-text">THEN ONEASK ADDS ITS PRIVATE LAYER</span>
               </div>
 
               <div className="layer-added">
-                <span className="pair-label accent">+ WE ADDED ON TOP</span>
+                <span className="pair-label accent">+ PRIVATE LAYER, BUILT PER RUN</span>
                 <div className="layer-text">
-                  {activePacket.added.split('\n').map((line, index) => (
-                    <p key={index}>{line}</p>
-                  ))}
+                  <p>How to work with the model you picked.</p>
+                  <p>How to handle the kind of task you asked.</p>
+                  <p>What your effort level and skills change.</p>
                 </div>
               </div>
 
               <div className="layer-foot">
                 <span className="layer-keep">
-                  <Check size={14} strokeWidth={3} /> Your words stay intact
+                  <Check size={14} strokeWidth={3} /> Built on our server, never shown
                 </span>
-                <button type="button" className="layer-copy-btn" onClick={copyLayer}>
-                  {copied ? <Check size={14} /> : <Copy size={14} />}
-                  {copied ? 'Copied' : 'Copy full prompt'}
-                </button>
               </div>
             </article>
           </div>
@@ -270,7 +224,7 @@ export function Landing({ composer, skills, toggleSkill, scrollToComposer }: Lan
                 </div>
                 <div className="demo-box after">
                   <span className="demo-label">
-                    <Check size={12} strokeWidth={3} /> With Sound human
+                    <Check size={12} strokeWidth={3} /> With Humanize
                   </span>
                   <p>
                     &ldquo;Eat where the receipts are in Portuguese. Order the daily special at a
@@ -333,8 +287,7 @@ export function Landing({ composer, skills, toggleSkill, scrollToComposer }: Lan
           <div className="section-head">
             <div>
               <span className="eyebrow">
-                <span className="eyebrow-dot" />
-                THE MODELS
+                <span className="eyebrow-dot" /> THE MODELS
               </span>
               <h2>
                 Pick your heavy hitter. <em>One per ask.</em>
@@ -386,8 +339,7 @@ export function Landing({ composer, skills, toggleSkill, scrollToComposer }: Lan
           <div className="section-head">
             <div>
               <span className="eyebrow">
-                <span className="eyebrow-dot" />
-                FASTER BY DESIGN
+                <span className="eyebrow-dot" /> FASTER BY DESIGN
               </span>
               <h2>
                 Less tab hopping. <em>More done.</em>
@@ -434,7 +386,7 @@ export function Landing({ composer, skills, toggleSkill, scrollToComposer }: Lan
                   <strong>Type your ask once</strong>, in your own words.
                 </li>
                 <li>
-                  Flip on skills like <em>Sound human</em> or <em>Cite sources</em>.
+                  Flip on skills like <em>Humanize</em> or <em>Cite sources</em>.
                 </li>
                 <li>
                   Pick the model you want and press send. It gets its own <strong>tailored layer</strong> and one request.
