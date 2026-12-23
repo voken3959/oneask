@@ -39,6 +39,6 @@ Without a key, the sample run still works.
 
 ## Deploy on Vercel
 
-Import this repo in Vercel. The build is `npm run build` to `dist`, and the API runs as two functions in `api/` (`/api/config` and `/api/dispatch`).
+Import this repo in Vercel. Vercel builds the Vite site to `dist` and runs the API as two functions in `api/` (`/api/config` and `/api/dispatch`).
 
 To let every visitor run live asks on your keys, add any of the environment variables above in the Vercel project's settings. Without them, visitors connect their own key in the site.

@@ -84,7 +84,8 @@ export function KeyDialog({
         </button>
 
         <span className="eyebrow">
-          <span className="eyebrow-dot" /> CONNECT YOUR AI
+          <span className="eyebrow-dot" />
+          CONNECT YOUR AI
         </span>
         <h2 id="key-dialog-title">
           Connect your AI. <em>One key, your credits.</em>
