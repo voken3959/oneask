@@ -1,27 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Eye, EyeOff, LockKeyhole, ShieldCheck, X } from 'lucide-react';
+import { PROVIDERS, PROVIDER_IDS } from '../lib/engine';
 
 interface KeyDialogProps {
   open: boolean;
-  currentKey: string;
-  serverKey: boolean;
+  provider: string;
+  keys: Record<string, string>;
+  serverKeys: Record<string, boolean>;
   pending: boolean;
   onClose: () => void;
-  onSave: (key: string) => void;
-  onRemove: () => void;
+  onSelectProvider: (provider: string) => void;
+  onSave: (provider: string, key: string) => void;
+  onRemove: (provider: string) => void;
   onSample: () => void;
 }
 
 export function KeyDialog({
   open,
-  currentKey,
-  serverKey,
+  provider,
+  keys,
+  serverKeys,
   pending,
   onClose,
+  onSelectProvider,
   onSave,
   onRemove,
   onSample,
 }: KeyDialogProps) {
+  const selected = PROVIDERS[provider] || PROVIDERS.openai;
   const [input, setInput] = useState('');
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
@@ -29,7 +35,7 @@ export function KeyDialog({
 
   useEffect(() => {
     if (!open) return;
-    setInput(currentKey);
+    setInput(keys[provider] || '');
     setShow(false);
     setError('');
     const onKey = (event: KeyboardEvent) => {
@@ -44,27 +50,23 @@ export function KeyDialog({
       document.body.style.overflow = previousOverflow;
       window.clearTimeout(focusTimer);
     };
-    // Reset only when the dialog opens. The current key is read at that moment.
+    // Reset only when the dialog opens or the selected maker changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, provider]);
 
   if (!open) return null;
 
   const save = () => {
     const key = input.trim();
-    if (key && !key.startsWith('sk-or-')) {
-      setError('OpenRouter keys start with "sk-or-". Check that you copied the whole key.');
+    if (!key && !serverKeys[provider]) {
+      setError(`Paste your ${selected.name} key first.`);
       return;
     }
-    if (!key && !serverKey) {
-      setError('Paste an OpenRouter key first.');
-      return;
-    }
-    onSave(key);
+    onSave(provider, key);
   };
 
   const saveLabel = pending
-    ? serverKey && !input.trim()
+    ? serverKeys[provider] && !input.trim()
       ? 'Use site key & send'
       : 'Save & send my ask'
     : 'Save key';
@@ -82,44 +84,64 @@ export function KeyDialog({
         </button>
 
         <span className="eyebrow">
-          <span className="eyebrow-dot" />
-          CONNECT YOUR KEY
+          <span className="eyebrow-dot" /> CONNECT YOUR AI
         </span>
         <h2 id="key-dialog-title">
-          One key. Your model. <em>No installs.</em>
+          Connect your AI. <em>One key, your credits.</em>
         </h2>
         <p>
-          OneAsk sends your ask and its prompt layer through OpenRouter, using only the model you
-          pick. Add your own OpenRouter key to run live asks on your credits. Then choose a model in
-          the composer, or paste any other OpenRouter model ID.
+          Use the key from the AI maker you already use. OneAsk sends your ask to that model only,
+          using your key and your credits. Connect as many makers as you like.
         </p>
+
+        {!pending && (
+          <div className="key-providers" role="tablist" aria-label="AI maker">
+            {PROVIDER_IDS.map((id) => {
+              const item = PROVIDERS[id];
+              if (!item) return null;
+              const connected = Boolean(serverKeys[id] || keys[id]);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={id === provider}
+                  className={`key-provider ${id === provider ? 'active' : ''} ${connected ? 'connected' : ''}`}
+                  onClick={() => onSelectProvider(id)}
+                >
+                  {item.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="key-step">
           <span className="key-step-num">1</span>
           <div>
             <a
               className="btn btn-accent btn-sm"
-              href="https://openrouter.ai/keys"
+              href={selected.keysUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
-              Get an OpenRouter key <ArrowUpRight size={15} />
+              Get your {selected.name} key <ArrowUpRight size={15} />
             </a>
-            <p className="key-step-hint">Create a key, copy it, then come back here. It starts with sk-or-.</p>
+            <p className="key-step-hint">{selected.blurb} Copy the key, then paste it here.</p>
           </div>
         </div>
 
         <div className="key-step">
           <span className="key-step-num">2</span>
           <div className="key-step-main">
-            <label className="field-label" htmlFor="openrouter-key">
-              OpenRouter API key
+            <label className="field-label" htmlFor="ai-key">
+              {selected.keyLabel}
             </label>
             <div className="key-field">
               <LockKeyhole size={16} aria-hidden="true" />
               <input
                 ref={inputRef}
-                id="openrouter-key"
+                id="ai-key"
                 type={show ? 'text' : 'password'}
                 value={input}
                 onChange={(event) => {
@@ -129,7 +151,7 @@ export function KeyDialog({
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') save();
                 }}
-                placeholder="sk-or-v1-…"
+                placeholder={selected.keyHint}
                 autoComplete="off"
                 spellCheck={false}
               />
@@ -142,10 +164,10 @@ export function KeyDialog({
                 {show ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
-            {serverKey && (
-              <p className="field-hint">
-                This site already has a shared key connected. Leave the box empty to use it, or add
-                your own key to use your credits.
+            {serverKeys[provider] && (
+              <p className="key-server-note">
+                This site already has a {selected.name} key connected. Leave the box empty to use
+                it, or paste your own key to use your credits.
               </p>
             )}
             {error && <p className="field-error">{error}</p>}
@@ -155,8 +177,8 @@ export function KeyDialog({
         <div className="privacy-note">
           <ShieldCheck size={17} aria-hidden="true" />
           <span>
-            Your key is stored only in this browser. It passes through this site&apos;s server to
-            OpenRouter for each run and is never saved on the server.
+            Your keys are stored only in this browser, one per maker. A key passes through this
+            site&apos;s server to your selected maker for each run and is never saved on the server.
           </span>
         </div>
 
@@ -167,14 +189,14 @@ export function KeyDialog({
           <button type="button" className="btn" onClick={onClose}>
             Cancel
           </button>
-          {currentKey && (
+          {keys[provider] && (
             <button
               type="button"
               className="modal-remove"
               onClick={() => {
                 setInput('');
                 setError('');
-                onRemove();
+                onRemove(provider);
               }}
             >
               Remove saved key

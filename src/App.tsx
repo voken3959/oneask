@@ -1,9 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { KeyRound } from 'lucide-react';
-import { DEFAULT_EFFORT, DEFAULT_MODEL, DEFAULT_SKILLS, MODEL_OPTIONS, describeAsk } from './lib/engine';
+import {
+  DEFAULT_EFFORT,
+  DEFAULT_MODEL,
+  DEFAULT_OUTPUT,
+  DEFAULT_SKILLS,
+  MODEL_OPTIONS,
+  PROVIDER_IDS,
+  describeAsk,
+  providerForModel,
+} from './lib/engine';
 import { DEMO_ANSWERS, DEMO_LATENCIES, SAMPLE_PROMPT } from './lib/demo';
-import { loadStoredKey, storeKey, streamDispatch } from './lib/client';
-import type { AskConfig, EffortId, KeyDialogState, RunState, StreamEvent } from './types';
+import { loadKeys, storeKey, streamDispatch } from './lib/client';
+import type {
+  AskConfig,
+  ConfigResponse,
+  EffortId,
+  KeyDialogState,
+  RunState,
+  StreamEvent,
+} from './types';
 import { Landing } from './components/Landing';
 import { Studio } from './components/Studio';
 import { KeyDialog } from './components/KeyDialog';
@@ -25,12 +41,13 @@ export default function App() {
   const [prompt, setPrompt] = useState('');
   const [effort, setEffort] = useState<EffortId>(DEFAULT_EFFORT);
   const [skills, setSkills] = useState<string[]>(DEFAULT_SKILLS);
+  const [output, setOutput] = useState<string>(DEFAULT_OUTPUT);
   const [modelId, setModelId] = useState<string>(DEFAULT_MODEL);
   const [customOpen, setCustomOpen] = useState(false);
   const [customModel, setCustomModel] = useState('');
 
-  const [userKey, setUserKey] = useState<string>(() => loadStoredKey());
-  const [serverKey, setServerKey] = useState(false);
+  const [keys, setKeys] = useState<Record<string, string>>(() => loadKeys());
+  const [serverKeys, setServerKeys] = useState<Record<string, boolean>>({});
   const [keyDialog, setKeyDialog] = useState<KeyDialogState>({ open: false });
 
   const [run, setRun] = useState<RunState | null>(null);
@@ -43,18 +60,22 @@ export default function App() {
   const composerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const hasKey = serverKey || Boolean(userKey);
+  const hasKeyFor = (provider: string) => Boolean(serverKeys[provider] || keys[provider]);
+  const anyKey = PROVIDER_IDS.some((id) => hasKeyFor(id));
 
   const listedOption = MODEL_OPTIONS.find((option) => option.id === modelId) || MODEL_OPTIONS[0];
   const activeModel = customOpen ? customModel.trim() : listedOption.id;
   const activeAiId = customOpen ? '' : listedOption.aiId;
+  const activeProvider = providerForModel(activeModel);
 
   useEffect(() => {
     let alive = true;
     fetch('/api/config')
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
-        if (alive && data) setServerKey(Boolean(data.serverKey));
+        if (!alive || !data) return;
+        const config = data as Partial<ConfigResponse>;
+        setServerKeys(config.providers && typeof config.providers === 'object' ? config.providers : {});
       })
       .catch(() => {
         // The site still works in sample mode if the API is unreachable.
@@ -182,6 +203,7 @@ export default function App() {
       aiId: config.aiId,
       effort: config.effort,
       skills: config.skills,
+      output: config.output,
     });
     const startedAt = Date.now();
 
@@ -199,7 +221,7 @@ export default function App() {
 
     const controller = new AbortController();
     abortRef.current = controller;
-    const apiKey = keyOverride ?? (userKey || undefined);
+    const apiKey = keyOverride ?? (keys[providerForModel(config.model)] || undefined);
 
     (async () => {
       try {
@@ -241,12 +263,14 @@ export default function App() {
       skills: [...SAMPLE_SKILLS],
       model: sampleModel,
       aiId: customOpen ? '' : listedOption.aiId,
+      output: DEFAULT_OUTPUT,
     };
     const packet = describeAsk(SAMPLE_PROMPT, {
       model: sampleConfig.model,
       aiId: sampleConfig.aiId,
       effort: sampleConfig.effort,
       skills: sampleConfig.skills,
+      output: sampleConfig.output,
     });
     const answer = DEMO_ANSWERS[packet.aiId] || DEMO_ANSWERS.claude;
     const latency = DEMO_LATENCIES[packet.aiId] || 1800;
@@ -285,7 +309,11 @@ export default function App() {
   };
 
   const openKeyDialog = (pending?: AskConfig) => {
-    setKeyDialog({ open: true, pending });
+    setKeyDialog({
+      open: true,
+      provider: pending ? providerForModel(pending.model) : activeProvider,
+      pending,
+    });
   };
 
   const scrollToComposer = () => {
@@ -322,31 +350,46 @@ export default function App() {
       skills: [...skills],
       model: activeModel,
       aiId: activeAiId,
+      output,
     };
-    if (hasKey) startLiveRun(config, userKey || undefined);
+    if (hasKeyFor(activeProvider)) startLiveRun(config, keys[activeProvider] || undefined);
     else openKeyDialog(config);
   };
 
   const handleRunAgain = () => {
     if (!run) return;
     if (run.sample) startDemoRun();
-    else if (hasKey) startLiveRun(run.config, userKey || undefined);
-    else openKeyDialog(run.config);
+    else if (hasKeyFor(providerForModel(run.config.model))) {
+      startLiveRun(run.config, keys[providerForModel(run.config.model)] || undefined);
+    } else openKeyDialog(run.config);
   };
 
-  const handleKeySave = (key: string) => {
+  const handleKeySave = (provider: string, key: string) => {
+    storeKey(provider, key);
+    setKeys((previous) => {
+      const next = { ...previous };
+      if (key) next[provider] = key;
+      else delete next[provider];
+      return next;
+    });
     const pending = keyDialog.pending;
-    storeKey(key);
-    setUserKey(key);
     setKeyDialog({ open: false });
-    if (pending && (key || serverKey)) {
+    if (pending && provider === providerForModel(pending.model) && (key || serverKeys[provider])) {
       startLiveRun(pending, key || undefined);
     }
   };
 
-  const handleRemoveKey = () => {
-    storeKey('');
-    setUserKey('');
+  const handleKeyRemove = (provider: string) => {
+    storeKey(provider, '');
+    setKeys((previous) => {
+      const next = { ...previous };
+      delete next[provider];
+      return next;
+    });
+  };
+
+  const handleProviderSelect = (provider: string) => {
+    setKeyDialog((previous) => ({ ...previous, provider }));
   };
 
   const handleSample = () => {
@@ -376,6 +419,8 @@ export default function App() {
     setEffort,
     skills,
     toggleSkill,
+    output,
+    setOutput,
     modelId,
     customOpen,
     customModel,
@@ -383,7 +428,7 @@ export default function App() {
     onCustomModelChange: setCustomModel,
     onSubmit: handleSend,
     onSample: handleSample,
-    hasKey,
+    hasKey: anyKey,
     containerRef: composerRef,
     textareaRef,
   };
@@ -396,9 +441,9 @@ export default function App() {
           {view === 'home' ? (
             <nav className="site-nav" aria-label="Main">
               <a href="#layer">How it works</a>
+              <a href="#outputs">Outputs</a>
               <a href="#skills">Skills</a>
               <a href="#lineup">Models</a>
-              <a href="#faster">Why faster</a>
             </nav>
           ) : (
             <span className="header-context">
@@ -408,11 +453,11 @@ export default function App() {
           <div className="header-right">
             <button
               type="button"
-              className={`key-pill ${hasKey ? 'connected' : ''}`}
+              className={`key-pill ${anyKey ? 'connected' : ''}`}
               onClick={() => openKeyDialog()}
-              title={hasKey ? 'Manage your OpenRouter key' : 'Connect OpenRouter to run live asks'}
+              title={anyKey ? 'Manage your AI keys' : 'Connect an AI key to run live asks'}
             >
-              {hasKey ? (
+              {anyKey ? (
                 <>
                   <span className="status-dot" aria-hidden="true" /> AI connected
                 </>
@@ -437,7 +482,7 @@ export default function App() {
         <Studio
           run={run}
           elapsedMs={elapsedMs}
-          hasKey={hasKey}
+          hasKey={anyKey}
           onEdit={handleEditAsk}
           onRunAgain={handleRunAgain}
           onConnectKey={openKeyDialog}
@@ -446,12 +491,14 @@ export default function App() {
 
       <KeyDialog
         open={keyDialog.open}
-        currentKey={userKey}
-        serverKey={serverKey}
+        provider={keyDialog.provider || activeProvider}
+        keys={keys}
+        serverKeys={serverKeys}
         pending={Boolean(keyDialog.pending)}
         onClose={() => setKeyDialog({ open: false })}
+        onSelectProvider={handleProviderSelect}
         onSave={handleKeySave}
-        onRemove={handleRemoveKey}
+        onRemove={handleKeyRemove}
         onSample={handleSample}
       />
     </>
