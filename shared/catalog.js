@@ -24,6 +24,134 @@ export const EFFORTS = {
 export const DEFAULT_EFFORT = 'max';
 export const DEFAULT_SKILLS = ['human', 'concise'];
 
+export const DEFAULT_OUTPUT = 'answer';
+export const OUTPUTS = [
+  {
+    id: 'answer',
+    label: 'Written answer',
+    icon: 'chat',
+    description: 'A normal answer in clear words.',
+  },
+  {
+    id: 'code',
+    label: 'Code or script',
+    icon: 'terminal',
+    description: 'Ready-to-run code for the job.',
+  },
+  {
+    id: 'videoscript',
+    label: 'Video script',
+    icon: 'clapper',
+    description: 'Hook, scenes and lines to say on camera.',
+  },
+  {
+    id: 'email',
+    label: 'Email or message',
+    icon: 'mail',
+    description: 'A ready-to-send email or message.',
+  },
+  {
+    id: 'post',
+    label: 'Social post',
+    icon: 'megaphone',
+    description: 'A short post ready to publish.',
+  },
+  {
+    id: 'plan',
+    label: 'Plan or checklist',
+    icon: 'list',
+    description: 'Ordered steps or a checklist to follow.',
+  },
+  {
+    id: 'table',
+    label: 'Table',
+    icon: 'table',
+    description: 'The result laid out in a clear table.',
+  },
+  {
+    id: 'json',
+    label: 'JSON or data',
+    icon: 'braces',
+    description: 'Structured data for other tools.',
+  },
+  {
+    id: 'document',
+    label: 'Outline or document',
+    icon: 'file',
+    description: 'A structured document with headings.',
+  },
+];
+
+// Where each AI maker's models are called directly, with that maker's own key.
+export const PROVIDERS = {
+  openai: {
+    id: 'openai',
+    name: 'OpenAI',
+    keyLabel: 'OpenAI API key',
+    keyHint: 'sk-...',
+    keysUrl: 'https://platform.openai.com/api-keys',
+    blurb: 'ChatGPT models, straight from OpenAI.',
+  },
+  anthropic: {
+    id: 'anthropic',
+    name: 'Anthropic',
+    keyLabel: 'Anthropic API key',
+    keyHint: 'sk-ant-...',
+    keysUrl: 'https://console.anthropic.com/settings/keys',
+    blurb: 'Claude models, straight from Anthropic.',
+  },
+  google: {
+    id: 'google',
+    name: 'Google Gemini',
+    keyLabel: 'Gemini API key',
+    keyHint: 'AIza...',
+    keysUrl: 'https://aistudio.google.com/app/apikey',
+    blurb: 'Gemini models, straight from Google AI Studio.',
+  },
+  xai: {
+    id: 'xai',
+    name: 'xAI',
+    keyLabel: 'xAI API key',
+    keyHint: 'xai-...',
+    keysUrl: 'https://console.x.ai',
+    blurb: 'Grok models, straight from xAI.',
+  },
+  deepseek: {
+    id: 'deepseek',
+    name: 'DeepSeek',
+    keyLabel: 'DeepSeek API key',
+    keyHint: 'sk-...',
+    keysUrl: 'https://platform.deepseek.com/api_keys',
+    blurb: 'DeepSeek models, straight from DeepSeek.',
+  },
+  perplexity: {
+    id: 'perplexity',
+    name: 'Perplexity',
+    keyLabel: 'Perplexity API key',
+    keyHint: 'pplx-...',
+    keysUrl: 'https://www.perplexity.ai/settings/api',
+    blurb: 'Sonar models, straight from Perplexity.',
+  },
+  openrouter: {
+    id: 'openrouter',
+    name: 'OpenRouter',
+    keyLabel: 'OpenRouter API key',
+    keyHint: 'sk-or-...',
+    keysUrl: 'https://openrouter.ai/keys',
+    blurb: 'Optional: one key for other models.',
+  },
+};
+
+export const PROVIDER_IDS = [
+  'openai',
+  'anthropic',
+  'google',
+  'xai',
+  'deepseek',
+  'perplexity',
+  'openrouter',
+];
+
 export const SKILLS = [
   {
     id: 'human',
@@ -294,6 +422,16 @@ export const CUSTOM_AI = {
 
 export const AI_FAMILIES = [...AI_LINEUP, CUSTOM_AI];
 
+// Model ID prefix → the AI maker's own API that runs it.
+const PROVIDER_BY_PREFIX = {
+  openai: 'openai',
+  anthropic: 'anthropic',
+  google: 'google',
+  'x-ai': 'xai',
+  deepseek: 'deepseek',
+  perplexity: 'perplexity',
+};
+
 // Every model a user can pick. One pick = one model per ask.
 function buildModelOptions() {
   const seen = new Set();
@@ -303,7 +441,9 @@ function buildModelOptions() {
       const id = ai.models[tier];
       if (!id || seen.has(id)) continue;
       seen.add(id);
-      options.push({ id, label: ai.modelLabels[tier], maker: ai.maker, aiId: ai.id });
+      const prefix = id.split('/')[0].toLowerCase();
+      const provider = PROVIDER_BY_PREFIX[prefix] || 'openrouter';
+      options.push({ id, label: ai.modelLabels[tier], maker: ai.maker, aiId: ai.id, provider });
     }
   }
   return options;
@@ -333,21 +473,35 @@ function prettyModelName(id) {
 export function resolveModel({ model, aiId } = {}) {
   const id = String(model || '').trim();
   const option = MODEL_OPTIONS.find((item) => item.id === id);
+  const prefix = id.split('/')[0].toLowerCase();
   let ai = AI_FAMILIES.find((item) => item.id === (aiId || option?.aiId));
   if (!ai) {
-    const prefix = id.split('/')[0].toLowerCase();
     ai = AI_FAMILIES.find((item) => item.id === PROVIDER_FAMILY[prefix]) || CUSTOM_AI;
   }
+  const provider = option?.provider || PROVIDER_BY_PREFIX[prefix] || 'openrouter';
   const modelLabel = option?.label || prettyModelName(id);
-  return { model: id, ai, modelLabel };
+  const providerModel =
+    provider === 'openrouter' ? id : id.includes('/') ? id.slice(id.indexOf('/') + 1) : id;
+  return { model: id, ai, modelLabel, provider, providerModel };
 }
 
 // Safe summary for the UI: what the user asked, which model and skills, and nothing else.
-export function describeAsk(request, { model, aiId, effort = DEFAULT_EFFORT, skills = DEFAULT_SKILLS } = {}) {
+export function describeAsk(
+  request,
+  {
+    model,
+    aiId,
+    effort = DEFAULT_EFFORT,
+    skills = DEFAULT_SKILLS,
+    output = DEFAULT_OUTPUT,
+  } = {},
+) {
   const original = String(request || '').trim();
   const effortId = EFFORTS[effort] ? effort : DEFAULT_EFFORT;
   const valid = new Set(SKILLS.map((skill) => skill.id));
   const activeSkills = [...new Set((Array.isArray(skills) ? skills : []).filter((id) => valid.has(id)))];
+  const validOutputs = new Set(OUTPUTS.map((item) => item.id));
+  const outputId = validOutputs.has(output) ? output : DEFAULT_OUTPUT;
   const resolved = resolveModel({ model, aiId });
 
   return {
@@ -356,8 +510,11 @@ export function describeAsk(request, { model, aiId, effort = DEFAULT_EFFORT, ski
     maker: resolved.ai.maker,
     model: resolved.model,
     modelLabel: resolved.modelLabel,
+    provider: resolved.provider,
+    providerModel: resolved.providerModel,
     original,
     effort: effortId,
     skills: activeSkills,
+    output: outputId,
   };
 }
